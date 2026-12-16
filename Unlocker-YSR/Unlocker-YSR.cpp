@@ -185,7 +185,8 @@ namespace encrypted_strings {
 	//Genshin FOV Adjustment MEM_code
     constexpr auto fov_code = XorString::encrypt("40 53 48 83 EC 60 0F 29 74 24 ? 48 8B D9 0F 28 F1 E8 ? ? ? ? 48 85 C0 0F 84 ? ? ? ? E8 ? ? ? ? 48 8B C8");
 	//Force FPS MEM_code
-    constexpr auto force_fps_code = XorString::encrypt("E8 ? ? ? ? 85 C0 7E 0E E8 ? ? ? ? 0F 57 C0 F3 0F 2A C0 EB 08 ?");
+    //constexpr auto force_fps_code = XorString::encrypt("E8 ? ? ? ? 85 C0 7E 0E E8 ? ? ? ? 0F 57 C0 F3 0F 2A C0 EB 08 ?");
+    constexpr auto force_fps_code = XorString::encrypt("E8 ? ? ? ? 0F 57 C0 F3 0F 2A C0 F3 0F 10 35");
 	//Genshin szGuid 
 	constexpr auto genshin_guid = XorString::encrypt("727B2975-0BB3-022D-AB4B-54BEB6A6C687");
 	//StarRail szGuid
@@ -193,7 +194,8 @@ namespace encrypted_strings {
 	//StarRail FOV Adjustment MEM_code
 	//constexpr auto sr_fov_code = XorString::encrypt("83 EC 28 48 85 C9 74 15 48 8B 41 10 48 85 C0 74 0C 48 8B C8 48 83 C4 28 E9 ?? ?? ?? FF 48 8B D1 48 8D 4C 24 30 E8 ?? ?? ?? FF 48 8D 4C 24 40 48 8B 10 E8 ?? ?? ?? FF 48 8B 08 E8 ?? ?? ?? FF CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC");
 	//Genshin DisablePlayerPerspectiveBlur MEM_code
-	constexpr auto disable_genshin_blur_code = XorString::encrypt("E8 ? ? ? ? 48 8B BE ? ? ? ? 80 3D ? ? ? ? ? 0F 85 ? ? ? ? 80 BE ? ? ? ? ? 74 11");
+	//constexpr auto disable_genshin_blur_code = XorString::encrypt("E8 ? ? ? ? 48 8B BE ? ? ? ? 80 3D ? ? ? ? ? 0F 85 ? ? ? ? 80 BE ? ? ? ? ? 74 11");
+    constexpr auto disable_genshin_blur_code = XorString::encrypt("41 57 41 56 56 57 53 48 83 EC ? 41 89 D0 48 89 CE 80 3D ? ? ? ? 01 0F 84 ? ? ? ? 48 8B 96 28 01 00 00");
 	// 251231 DisableDisplayGenshinFog MEM_code
     constexpr auto display_genshin_fog_code = XorString::encrypt("0F B6 02 88 01 8B 42 04 89 41 04 F3 0F 10 52 ? F3 0F 10 4A ? F3 0F 10 42 ? 8B 42 08");
 }
@@ -304,18 +306,37 @@ static DWORD WINAPI MessageBoxThreadPlayerPerspectiveHookWarn(LPVOID) {
 }
 
 // 251207去除Genshin虚化钩子相关
-typedef void* (*HookPlayer_Perspective_t)(void* RCX, float Display, void* R8);
+//typedef void* (*HookPlayer_Perspective_t)(void* RCX, float Display, void* R8);
+// 261216修复后的函数签名
+typedef void (*HookPlayer_Perspective_t)(void* RCX, bool Display, void* R8);
 HookPlayer_Perspective_t g_original_Player_Perspective = nullptr;
 static bool g_hookplayer_perspective = false; 
 static bool _isinstalled_disable_genshin_blur_hook = false;
 
-void* HookPlayer_Perspective(void* RCX, float Display, void* R8)
+//void* HookPlayer_Perspective(void* RCX, float Display, void* R8)
+//{
+//    if (g_hookplayer_perspective == true)
+//    {
+//        Display = 1.f;
+//    }
+//    return g_original_Player_Perspective(RCX, Display, R8);
+//}
+
+// 261216修复后的函数
+void HookPlayer_Perspective(void* RCX, bool Display, void* R8)
 {
     if (g_hookplayer_perspective == true)
     {
-        Display = 1.f;
+        //Display = 1.f;
+        return;
     }
-    return g_original_Player_Perspective(RCX, Display, R8);
+
+    //return g_original_Player_Perspective(RCX, Display, R8);
+
+    if (g_original_Player_Perspective)
+    {
+        g_original_Player_Perspective(RCX, Display, R8);
+    }
 }
 
 bool InstallPlayerPerspectiveHook()
@@ -327,7 +348,10 @@ bool InstallPlayerPerspectiveHook()
         //MessageBoxA(nullptr, "HookPlayer_Perspective search failed!", "PatternScanner", MB_OK | MB_ICONERROR);
         return false;
     }
-    Player_PerspectiveAddr = (void*)PatternScanner::ResolveRelativeAddress((uintptr_t)Player_PerspectiveAddr);
+
+    // 261216取消跳转解析
+    //Player_PerspectiveAddr = (void*)PatternScanner::ResolveRelativeAddress((uintptr_t)Player_PerspectiveAddr);
+
     if (!Player_PerspectiveAddr) {
         //MessageBoxA(nullptr, "HookPlayer_Perspective search failed!", "PatternScanner", MB_OK | MB_ICONERROR);
         return false;
@@ -962,7 +986,14 @@ int HookGet_FrameCount() {
             //}
 
             // 防止抽帧 v7.2 261104
-            if (offset != 0x12E78651)   // 补入新提取的偏移
+            //if (offset != 0x12E78651)   // 补入新提取的偏移
+            //{
+            //    //DebugPrint("[DLL] detected addr now return 60");
+            //    return 60;
+            //}
+
+            // 防止抽帧 v7.3 261216
+            if (offset != 0x0C0A4DFB)
             {
                 //DebugPrint("[DLL] detected addr now return 60");
                 return 60;

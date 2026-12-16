@@ -923,7 +923,12 @@ DWORD WINAPI InitializeThread(LPVOID lpParam)
 
 
     // 扫描 FindString
-    uintptr_t find_string_addr = PatternScanner::ScanMain("56 48 83 ec 20 48 89 ce e8 ? ? ? ? 48 89 f1 89 c2 48 83 c4 20 5e e9 ? ? ? ? cc cc cc cc");   
+    uintptr_t find_string_addr = PatternScanner::ScanMain("56 48 83 EC ? 48 85 C9 74 ? 48 89 CE E8 ? ? ? ? 48 89 F1 89 C2");   
+    if (!find_string_addr)
+    {
+        find_string_addr = PatternScanner::ScanMain("56 48 83 ec 20 48 89 ce e8 ? ? ? ? 48 89 f1 89 c2 48 83 c4 20 5e e9 ? ? ? ? cc cc cc cc"); 
+    }
+
     if (!find_string_addr)
     {
         //MessageBoxA(nullptr, "failed!", "FindString", MB_OK | MB_ICONERROR);
@@ -939,7 +944,10 @@ DWORD WINAPI InitializeThread(LPVOID lpParam)
 
 
     // 扫描 FindGameObject (需要解析跳转)
-    uintptr_t find_game_object_addr = PatternScanner::ScanMain("E9 ? ? ? ? 66 66 2E 0F 1F 84 00 ? ? ? ? E9 ? ? ? ? 66 66 2E 0F 1F 84 00 ? ? ? ? E9 ? ? ? ? 66 66 2E 0F 1F 84 00 ? ? ? ? 48 83 EC ? C7 44 24 ? 00 00 00 00 48 8D 54 24");
+    uintptr_t find_game_object_addr = PatternScanner::ScanMain("40 53 48 83 EC ? 48 89 4C 24 ? 48 8D 54 24 ? 48 8D 4C 24 ? E8 ? ? ? ? 48 8B 08");
+    if (!find_game_object_addr) {
+        uintptr_t find_game_object_addr = PatternScanner::ScanMain("E9 ? ? ? ? 66 66 2E 0F 1F 84 00 ? ? ? ? E9 ? ? ? ? 66 66 2E 0F 1F 84 00 ? ? ? ? E9 ? ? ? ? 66 66 2E 0F 1F 84 00 ? ? ? ? 48 83 EC ? C7 44 24 ? 00 00 00 00 48 8D 54 24");
+    }
     // fufu offset 260131
     //uintptr_t find_game_object_addr = PatternScanner::ScanMain("40 53 48 83 EC ? 48 89 4C 24 ? 48 8D 54 24 ? 48 8D 4C 24 ? E8 ? ? ? ? 48 8B 08 48 85 C9 75 ? 48 8D 48 ? E8 ? ? ? ? 48 8B 4C 24 ? 48 8B D8 48 85 C9 74 ? 48 83 7C 24 ? 00 76");
     if (!find_game_object_addr)
@@ -965,8 +973,10 @@ DWORD WINAPI InitializeThread(LPVOID lpParam)
 
 
 	// 扫描 damage text ShowOneDamageTextEx
+    // 261216
+    std::string pattern_dam = "41 57 41 56 41 55 41 54 56 57 55 53 48 81 EC ? ? ? ? 44 0F 29 BC 24 ? ? ? ? 44 0F 29 B4 24 ? ? ? ? 44 0F 29 AC 24 ? ? ? ? 44 0F 29 A4 24 ? ? ? ? 44 0F 29 9C 24 ? ? ? ? 44 0F 29 94 24 ? ? ? ? 44 0F 29 8C 24 ? ? ? ? 44 0F 29 84 24 ? ? ? ? 0F 29 BC 24 ? ? ? ? 0F 29 B4 24 ? ? ? ? 45 89 CD 41 89 D6";
     // 261104
-    std::string pattern_dam = "41 57 41 56 41 55 41 54 56 57 55 53 48 81 EC 28 02 00 00 44 0F 29 BC 24 ? ? ? ? 44 0F 29 B4 24 ? ? ? ? 44 0F 29 AC 24 ? ? ? ? 44 0F 29 A4 24 ? ? ? ? 44 0F 29 9C 24 ? ? ? ? 44 0F 29 94 24 ? ? ? ? 44 0F 29 8C 24 ? ? ? ? 44 0F 29 84 24 ? ? ? ? 0F 29 BC 24 ? ? ? ? 0F 29 B4 24 ? ? ? ? 45 89 CD 89 D5 48 89 CE F3 44 0F 10 9C 24 ? ? ? ?";
+    //std::string pattern_dam = "41 57 41 56 41 55 41 54 56 57 55 53 48 81 EC 28 02 00 00 44 0F 29 BC 24 ? ? ? ? 44 0F 29 B4 24 ? ? ? ? 44 0F 29 AC 24 ? ? ? ? 44 0F 29 A4 24 ? ? ? ? 44 0F 29 9C 24 ? ? ? ? 44 0F 29 94 24 ? ? ? ? 44 0F 29 8C 24 ? ? ? ? 44 0F 29 84 24 ? ? ? ? 0F 29 BC 24 ? ? ? ? 0F 29 B4 24 ? ? ? ? 45 89 CD 89 D5 48 89 CE F3 44 0F 10 9C 24 ? ? ? ?";
     // 260812
     std::string pattern_dam2 = "41 57 41 56 41 55 41 54 56 57 55 53 48 81 EC ? ? ? ? 44 0F 29 AC 24 ? ? ? ? 44 0F 29 A4 24 ? ? ? ? 44 0F 29 9C 24 ? ? ? ? 44 0F 29 94 24 ? ? ? ? 44 0F 29 8C 24 ? ? ? ? 44 0F 29 84 24 ? ? ? ? 0F 29 BC 24 ? ? ? ? 0F 29 B4 24 ? ? ? ? 44 89 CF";
     std::string pattern_dam3 = "41 57 41 56 41 55 41 54 56 57 55 53 48 81 EC ? ? ? ? 44 0F 29 9C 24 ? ? ? ? 44 0F 29 94 24 ? ? ? ? 44 0F 29 8C 24 ? ? ? ? 44 0F 29 84 24 ? ? ? ? 0F 29 BC 24 ? ? ? ? 0F 29 B4 24 ? ? ? ? 44 89 CF 45 89 C4";
@@ -1000,8 +1010,10 @@ DWORD WINAPI InitializeThread(LPVOID lpParam)
 
     // 扫描 EventCameraMove 函数地址
     //std::string cam_pattern = "41 57 41 56 56 57 55 53 48 83 EC ? 48 89 D7 49 89 CE 80 3D ? ? ? ? 00 0F 85 ? ? ? ? 80 3D ? ? ? ? 00";
+	// Ver7.3fix 261216
+    std::string cam_pattern1 = "41 57 41 56 56 57 55 53 48 83 EC ? 48 89 D7 48 89 CE 80 3D ? ? ? ? 01 0F 84 ? ? ? ? 80 3D ? ? ? ? 01 0F 84 ? ? ? ? 48 8B 96";
     // Ver6.6fix 260520
-    std::string cam_pattern1 = "56 57 53 48 83 EC 40 48 89 D7 48 89 CB 80 3D ? ? ? ? 00 0F 85 ? ? ? ? 80 3D ? ? ? ? 00";
+    //std::string cam_pattern1 = "56 57 53 48 83 EC 40 48 89 D7 48 89 CB 80 3D ? ? ? ? 00 0F 85 ? ? ? ? 80 3D ? ? ? ? 00";
     // Ver<=6.5 old 250520 
     std::string cam_pattern2 =  "41 57 41 56 56 57 55 53 48 83 EC ? 48 89 D7 49 89 CE 80 3D ? ? ? ? 00 0F 85 ? ? ? ? 80 3D ? ? ? ? 00";
     uintptr_t eventCameraMoveAddr = 0;
@@ -1042,7 +1054,10 @@ DWORD WINAPI InitializeThread(LPVOID lpParam)
     // =============================================================================================
 	// 队伍相关函数扫描
     // =============================================================================================
-    uintptr_t checkCanEnterAddr = PatternScanner::ScanMain("56 48 81 ec 80 00 00 00 80 3d ? ? ? ? 00 0f 84 ? ? ? ? 80 3d ? ? ? ? 00");
+    uintptr_t checkCanEnterAddr = PatternScanner::ScanMain("48 83 EC ? 80 3D ? ? ? ? 00 0F 84 ? ? ? ? 48 8B 05 ? ? ? ? 80 3D ? ? ? ? 01 0F 84 ? ? ? ? 48 8B 88 D0 5A 00 00 48 85 C9 0F 84 ? ? ? ? E8 ? ? ? ? C7 44 24 ? 00 00 00 00");
+    if (!checkCanEnterAddr) {
+        uintptr_t checkCanEnterAddr = PatternScanner::ScanMain("56 48 81 ec 80 00 00 00 80 3d ? ? ? ? 00 0f 84 ? ? ? ? 80 3d ? ? ? ? 00");
+    }
     if (!checkCanEnterAddr) 
     {
         //MessageBoxA(nullptr, "failed!", "CheckCanEnter", MB_OK | MB_ICONERROR);
@@ -1057,7 +1072,11 @@ DWORD WINAPI InitializeThread(LPVOID lpParam)
 
 
 	// 扫描打开队伍页面函数地址
-    uintptr_t openTeamPageAddr = PatternScanner::ScanMain("56 57 53 48 83 ec 20 89 cb 80 3d ? ? ? ? 00 74 7a 80 3d ? ? ? ? 00 48 8b 05");
+    uintptr_t openTeamPageAddr = PatternScanner::ScanMain("56 57 53 48 83 EC ? 89 CB 80 3D ? ? ? ? 00 0F 84 ? ? ? ? 48 8B 05 ? ? ? ? 80 3D ? ? ? ? 01 0F 84 ? ? ? ? 48 8B 88 B0 62 00 00 48 85 C9 0F 84 ? ? ? ? E8");
+    if (!openTeamPageAddr) {
+        uintptr_t openTeamPageAddr = PatternScanner::ScanMain("56 57 53 48 83 ec 20 89 cb 80 3d ? ? ? ? 00 74 7a 80 3d ? ? ? ? 00 48 8b 05");
+    }
+
     if (!openTeamPageAddr) 
     {
         //MessageBoxA(nullptr, "failed!", "openTeamPage", MB_OK | MB_ICONERROR);
@@ -1075,7 +1094,9 @@ DWORD WINAPI InitializeThread(LPVOID lpParam)
     uintptr_t openTeamAddr = 0;
     // 260812
     std::string pattern_openTeam1 = "48 83 EC ? 80 3D ? ? ? ? 00 75 ? 48 8B 0D ? ? ? ? 80 B9 C7 00 00 00 00 74 ? B9 0C 00 00 00";
-    std::string pattern_openTeam2 = "48 83 EC ? 80 3D ? ? ? ? 00 75 ? 48 8B 0D ? ? ? ? 80 B9 ? ? ? ? 00 0F 84 ? ? ? ? B9 ? ? ? ? E8 ? ? ? ? 84 C0 75";
+    //std::string pattern_openTeam2 = "48 83 EC ? 80 3D ? ? ? ? 00 75 ? 48 8B 0D ? ? ? ? 80 B9 ? ? ? ? 00 0F 84 ? ? ? ? B9 ? ? ? ? E8 ? ? ? ? 84 C0 75";
+    // 261216
+    std::string pattern_openTeam2 = "48 83 EC ? 80 3D ? ? ? ? 01 74 ? 48 8B 0D ? ? ? ? 80 B9 C7 00 00 00 00 0F 84 ? ? ? ? B9 0C 00 00 00";
     // 依次尝试
     openTeamAddr = PatternScanner::ScanMain(pattern_openTeam1);
     if (!openTeamAddr) {
@@ -1089,7 +1110,10 @@ DWORD WINAPI InitializeThread(LPVOID lpParam)
 
 
 	// 合成台相关函数扫描
-    g_pCraftEntryPartnerFunc = PatternScanner::ScanMain("41 57 41 56 41 55 41 54 56 57 55 53 48 81 EC ? ? ? ? 4D 89 ? 4C 89 C6 49 89 D4 49 89 CE");
+    g_pCraftEntryPartnerFunc = PatternScanner::ScanMain("55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC ? ? ? ? 48 8D AC 24 ? ? ? ? 48 C7 85 ? ? ? ? FE FF FF FF 4C 89 C7 48 89 D6 48 89 CB 48 8B 95");
+    if (!g_pCraftEntryPartnerFunc) {
+        g_pCraftEntryPartnerFunc = PatternScanner::ScanMain("41 57 41 56 41 55 41 54 56 57 55 53 48 81 EC ? ? ? ? 4D 89 ? 4C 89 C6 49 89 D4 49 89 CE");
+    }
     if (!g_pCraftEntryPartnerFunc) 
     {
         //MessageBoxA(nullptr, "failed!", "CraftEntryPartner", MB_OK | MB_ICONERROR);
@@ -1100,7 +1124,8 @@ DWORD WINAPI InitializeThread(LPVOID lpParam)
 
 
     // 260812
-    g_pCraftEntryFunc = PatternScanner::ScanMain("41 56 56 57 53 48 83 EC 48 49 89 CE 80 3D ? ? ? ? 00 0F 84 ? ? ? ? 80 3D ? ? ? ? 00 48 8B 0D ? ? ? ? 0F 85 ? ? ? ? 48 8B 81 ? ? ? ? 48 85 C0 0F 84");
+    //g_pCraftEntryFunc = PatternScanner::ScanMain("41 56 56 57 53 48 83 EC 48 49 89 CE 80 3D ? ? ? ? 00 0F 84 ? ? ? ? 80 3D ? ? ? ? 00 48 8B 0D ? ? ? ? 0F 85 ? ? ? ? 48 8B 81 ? ? ? ? 48 85 C0 0F 84");
+    g_pCraftEntryFunc = PatternScanner::ScanMain("41 56 56 57 53 48 83 EC ? 48 89 CE 80 3D ? ? ? ? 00 0F 84 ? ? ? ? 48 8B 05 ? ? ? ? 80 3D ? ? ? ? 01 0F 84 ? ? ? ? 48 8B 88 ? ? ? ? 48 85 C9 74 ? E8 ? ? ? ? 48 85 C0 75");
     if (!g_pCraftEntryFunc) 
     {
         //MessageBoxA(nullptr, "failed!", "CraftEntry", MB_OK | MB_ICONERROR);
@@ -1132,7 +1157,10 @@ DWORD WINAPI InitializeThread(LPVOID lpParam)
     }
 
     // 260726 扫描PlayerDiveMosaic
-    g_PlayerDiveMosaicFunc = PatternScanner::ScanMain("41 57 41 56 56 57 53 48 81 EC ? ? ? ? 48 89 CE 80 3D ? ? ? ? ? 0F 85 ? ? ? ? 48 8B 86 ? ? ? ? 48 85 C0 0F 84 ? ? ? ? 8B 80 ? ? ? ? 48 83 F8");
+    g_PlayerDiveMosaicFunc = PatternScanner::ScanMain("41 57 41 56 56 57 53 48 81 EC ? ? ? ? 48 89 CE 80 3D ? ? ? ? 01 0F 84 ? ? ? ? 48 8B 86 ? ? ? ? 48 85 C0 0F 84 ? ? ? ? 8B 80");
+    if (!g_PlayerDiveMosaicFunc) {
+        g_PlayerDiveMosaicFunc = PatternScanner::ScanMain("41 57 41 56 56 57 53 48 81 EC ? ? ? ? 48 89 CE 80 3D ? ? ? ? ? 0F 85 ? ? ? ? 48 8B 86 ? ? ? ? 48 85 C0 0F 84 ? ? ? ? 8B 80 ? ? ? ? 48 83 F8");
+    }
     if (!g_PlayerDiveMosaicFunc)
     {
         errors.push_back("scan PlayerDiveMosaic failed!");
@@ -1141,17 +1169,16 @@ DWORD WINAPI InitializeThread(LPVOID lpParam)
     if (find_game_object_addr)
     {
         // 解析相对跳转
-        g_find_game_object = (FindGameObject_t)PatternScanner::ResolveRelativeAddress(find_game_object_addr, 1, 5);
-        if (!g_find_game_object)
-        {
+        //g_find_game_object = (FindGameObject_t)PatternScanner::ResolveRelativeAddress(find_game_object_addr, 1, 5);
+        //if (!g_find_game_object)
+        //{
             //MessageBoxA(nullptr, "failed!", "ResolveRelative", MB_OK | MB_ICONERROR);
             //return 1;
-
-			errors.push_back("ResolveRelative FindGameObject failed!");
-        }
+			//errors.push_back("ResolveRelative FindGameObject failed!");
+        //}
 
 		//fufu 260131 直接赋值
-        //g_find_game_object = reinterpret_cast<FindGameObject_t>(find_game_object_addr);
+        g_find_game_object = reinterpret_cast<FindGameObject_t>(find_game_object_addr);
     }
     if (set_active_addr)
     {

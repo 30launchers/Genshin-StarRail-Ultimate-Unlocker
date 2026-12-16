@@ -763,7 +763,8 @@ public class ProcessService
         // 原神2
         IntPtr currentAddress = IntPtr.Add(absolute_address, 0); // 假设absoluteAddress是之前计算得到的绝对地址
         int moveCount = 0;
-        const int maxMoves = 435;
+        //261216 扩大FPS搜索范围
+        const int maxMoves = 1000015;
         const uint targetValue = 0xFFFFFFFF;
         const int dwordSize = sizeof(uint);
 

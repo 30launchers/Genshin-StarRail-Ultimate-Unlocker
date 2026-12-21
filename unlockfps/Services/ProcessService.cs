@@ -707,51 +707,117 @@ public class ProcessService
             // 假设 buffer 是 byte[] 类型
             IntPtr bufferPtr = Marshal.UnsafeAddrOfPinnedArrayElement(buffer, 0);
 
-            //bool readSuccess = ReadProcessMemory(hProcess, textRemoteRVA, bufferPtr, textVSize, out bytesRead);
-            bool readSuccess = NativeAndStruct.ReadProcessMemory(process.Handle, textRemoteRVA, bufferPtr, textVSize, out bytesRead);
-
-            if (!readSuccess)
-            {
-                int errorCode = Marshal.GetLastWin32Error();
-                Console.WriteLine($"ReadProcessMemory failed with error code: {errorCode}");
-
-                // 如果返回了 ERROR_PARTIAL_COPY (299)，你可以考虑尝试减少读取大小，分块读取
-                if (errorCode == 299)
-                {
-                    Console.WriteLine("Partial copy detected. Attempting to reduce the read size or handle the error.");
-                }
-            }
-            else
-            {
-                Console.WriteLine("Memory read successfully.");
-            }
-
-
-            // 将读取的数据复制到分配的内存中
-            Marshal.Copy(buffer, 0, copyTextVA, (int)textVSize);
+            // 搜索特征码
+            // 260221 .data 中的特征码由游戏自身初始化后才写入：
+            // 与「移动UI(wTE)」同时启用时进程保持挂起（Start 中跳过了 ResumeThread，交给 wTE 恢复），
+            // 此处的读取 + 扫描必须带超时重试，等待游戏真正运行起来，否则必然 Pattern not found
 
             // 搜索特征码
             Console.WriteLine("Searching for pattern...");
             //OLD GENSHIN
             //IntPtr relative_address = PatternScan_Region(copyTextVA, textVSize, "4E 50 43 53 6B 69 6E 00 00 00 00 00 00 00 00 00 07 00 00 00 00 00 00 00 ?? 00 00 00 00 00 00 00 ?? ?? ?? ?? ?? ?? 00 00 ?? ?? ?? ?? ?? ?? 00 00 ?? ?? ?? ?? ?? 7F 00 00 ?? ?? ?? ?? 00 00 00 00 00 00 00 00 00 00 00 00 4E 50 43 53 6B 69 6E");
-            IntPtr relative_address = NativeAndStruct.PatternScan_Region(copyTextVA, textVSize, "08 3E B1 B0 30 3E D9 D8 58 3E 00 00 80 3F 8D 8C 0C 3E F9 F8 F8 3D 81 80 00 3E 00 00 80 3F");
+            //IntPtr relative_address = NativeAndStruct.PatternScan_Region(copyTextVA, textVSize, "08 3E B1 B0 30 3E D9 D8 58 3E 00 00 80 3F 8D 8C 0C 3E F9 F8 F8 3D 81 80 00 3E 00 00 80 3F");
+            const string fpsSignature = "08 3E B1 B0 30 3E D9 D8 58 3E 00 00 80 3F 8D 8C 0C 3E F9 F8 F8 3D 81 80 00 3E 00 00 80 3F";
 
-            //IntPtr relative_address = PatternScan_Region(copyTextVA, textVSize, "4D 61 6E 61 67 65 72 73 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 47 55 49 45 76 65 6E 74 4D 61 6E 61 67 65 72");
+            IntPtr relative_address = IntPtr.Zero;
+            var scanStopwatch = Stopwatch.StartNew();
+            int scanAttempt = 0;
+
+            while (relative_address == IntPtr.Zero && scanStopwatch.Elapsed < TimeSpan.FromSeconds(30))
+            {
+                scanAttempt++;
+
+                //bool readSuccess = ReadProcessMemory(hProcess, textRemoteRVA, bufferPtr, textVSize, out bytesRead);
+                bool readSuccess = NativeAndStruct.ReadProcessMemory(process.Handle, textRemoteRVA, bufferPtr, textVSize, out bytesRead);
+
+                if (!readSuccess)
+                {
+                    int errorCode = Marshal.GetLastWin32Error();
+                    Console.WriteLine($"ReadProcessMemory failed with error code: {errorCode} (attempt {scanAttempt})");
+
+                    // 如果返回了 ERROR_PARTIAL_COPY (299)，你可以考虑尝试减少读取大小，分块读取
+                    if (errorCode == 299)
+                    {
+                        Console.WriteLine("Partial copy detected. Attempting to reduce the read size or handle the error.");
+                    }
+                }
+                else
+                {
+                    // 将读取的数据复制到分配的内存中
+                    Marshal.Copy(buffer, 0, copyTextVA, (int)textVSize);
+                    relative_address = NativeAndStruct.PatternScan_Region(copyTextVA, textVSize, fpsSignature);
+                }
+
+                if (relative_address == IntPtr.Zero)
+                {
+                    if (process.HasExited)
+                    {
+                        Console.WriteLine("Game process exited during pattern scan.");
+                        break;
+                    }
+
+                    Thread.Sleep(200);
+                }
+            }
+
             if (relative_address == IntPtr.Zero)
             {
-                Console.WriteLine("Pattern not found");
+                Console.WriteLine($"Pattern not found (attempt {scanAttempt})");
 
-                NativeAndStruct.VirtualFree(copyTextVA, 0, NativeAndStruct.MEM_RELEASE);
+                Marshal.FreeHGlobal(copyTextVA);
                 //CloseHandle(process.Handle);
-                //return;
+                return;
             }
+
+            Console.WriteLine($"Memory read successfully. Pattern found (attempt {scanAttempt})");
 
             // 将相对地址转换为绝对地址
             //IntPtr absolute_address = new IntPtr(textRemoteRVA.ToInt64() + (relative_address.ToInt64() - copyTextVA.ToInt64()));
             absolute_address = new IntPtr(textRemoteRVA.ToInt64() + (relative_address.ToInt64() - copyTextVA.ToInt64()));
             Console.WriteLine("Absolute address: " + absolute_address.ToString("X"));
 
+            ////bool readSuccess = ReadProcessMemory(hProcess, textRemoteRVA, bufferPtr, textVSize, out bytesRead);
+            //bool readSuccess = NativeAndStruct.ReadProcessMemory(process.Handle, textRemoteRVA, bufferPtr, textVSize, out bytesRead);
 
+            //if (!readSuccess)
+            //{
+            //    int errorCode = Marshal.GetLastWin32Error();
+            //    Console.WriteLine($"ReadProcessMemory failed with error code: {errorCode}");
+
+            //    // 如果返回了 ERROR_PARTIAL_COPY (299)，你可以考虑尝试减少读取大小，分块读取
+            //    if (errorCode == 299)
+            //    {
+            //        Console.WriteLine("Partial copy detected. Attempting to reduce the read size or handle the error.");
+            //    }
+            //}
+            //else
+            //{
+            //    Console.WriteLine("Memory read successfully.");
+            //}
+
+            //// 将读取的数据复制到分配的内存中
+            //Marshal.Copy(buffer, 0, copyTextVA, (int)textVSize);
+
+            //// 搜索特征码
+            //Console.WriteLine("Searching for pattern...");
+            ////OLD GENSHIN
+            ////IntPtr relative_address = PatternScan_Region(copyTextVA, textVSize, "4E 50 43 53 6B 69 6E 00 00 00 00 00 00 00 00 00 07 00 00 00 00 00 00 00 ?? 00 00 00 00 00 00 00 ?? ?? ?? ?? ?? ?? 00 00 ?? ?? ?? ?? ?? ?? 00 00 ?? ?? ?? ?? ?? 7F 00 00 ?? ?? ?? ?? 00 00 00 00 00 00 00 00 00 00 00 00 4E 50 43 53 6B 69 6E");
+            //IntPtr relative_address = NativeAndStruct.PatternScan_Region(copyTextVA, textVSize, "08 3E B1 B0 30 3E D9 D8 58 3E 00 00 80 3F 8D 8C 0C 3E F9 F8 F8 3D 81 80 00 3E 00 00 80 3F");
+
+            ////IntPtr relative_address = PatternScan_Region(copyTextVA, textVSize, "4D 61 6E 61 67 65 72 73 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 47 55 49 45 76 65 6E 74 4D 61 6E 61 67 65 72");
+            //if (relative_address == IntPtr.Zero)
+            //{
+            //    Console.WriteLine("Pattern not found");
+
+            //    NativeAndStruct.VirtualFree(copyTextVA, 0, NativeAndStruct.MEM_RELEASE);
+            //    //CloseHandle(process.Handle);
+            //    //return;
+            //}
+
+            //// 将相对地址转换为绝对地址
+            ////IntPtr absolute_address = new IntPtr(textRemoteRVA.ToInt64() + (relative_address.ToInt64() - copyTextVA.ToInt64()));
+            //absolute_address = new IntPtr(textRemoteRVA.ToInt64() + (relative_address.ToInt64() - copyTextVA.ToInt64()));
+            //Console.WriteLine("Absolute address: " + absolute_address.ToString("X"));
         }
         catch (Exception ex)
         {
@@ -1408,7 +1474,8 @@ public class ProcessService
                                              _config.RedirectCombineEntryGensin ||
                                              _config.HideGenshinUID ||            
                                              _config.EnableGenshinRemoveGrass ||
-                                             _config.DisablePlayerPerspectiveBlur
+                                             _config.DisablePlayerPerspectiveBlur || 
+                                             _config.EnableGenshinQuickAdjustClock
                                              )
                                         {
                                             int configMask = 0;
@@ -1452,6 +1519,9 @@ public class ProcessService
 
                                             if (_config.RemoveGenshinDiveBlur)
                                                 configMask |= (1 << 9);
+
+                                            if (_config.EnableGenshinQuickAdjustClock)
+                                                configMask |= (1 << 10);
 
                                             if (!_config.LaunchOptions.EnableGensinAdvancedSet)
                                             {

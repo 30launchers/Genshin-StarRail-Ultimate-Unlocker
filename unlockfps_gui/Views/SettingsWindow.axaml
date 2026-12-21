@@ -282,6 +282,13 @@
 
 					<ToggleSwitch
 	                    IsEnabled="{Binding Config.LaunchOptions.EnableGensinAdvancedSet}"
+	                    IsChecked="{Binding Config.EnableGenshinQuickAdjustClock}"
+	                    OffContent="跳过调整时间动画"
+	                    OnContent="跳过调整时间动画"
+	                    ToolTip.Tip="N/A" />
+
+					<ToggleSwitch
+	                    IsEnabled="{Binding Config.LaunchOptions.EnableGensinAdvancedSet}"
 	                    IsChecked="{Binding Config.DisableAdvanceToolDLLError}"
 	                    OffContent="禁用高级设置DLL错误警告"
 	                    OnContent="禁用高级设置DLL错误警告"

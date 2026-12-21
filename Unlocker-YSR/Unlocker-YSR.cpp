@@ -1146,6 +1146,7 @@ struct GenshinAdvancedConfig {
     bool EnableRemoveGrass;
 	bool DisableDiverCamera;
 	bool DisableDiveMosaic;
+    bool EnableQuickAdjClock;
 };
 
 // ½âÎöÑÚÂë
@@ -1161,6 +1162,7 @@ GenshinAdvancedConfig ParseGenshinConfigMask(int configMask) {
 	config.RedirectCombineEntryKey = (configMask & (1 << 7)) != 0;
     config.EnableRemoveGrass = (configMask & (1 << 8)) != 0;
 	config.DisableDiveMosaic = (configMask & (1 << 9)) != 0;
+    config.EnableQuickAdjClock = (configMask & (1 << 10)) != 0;
 
     return config;
 }
@@ -1210,6 +1212,7 @@ std::string UpdateConfigByMask(const char* originalConfig, int configMask) {
     ReplaceOptionValue(updatedConfig, "[Option_13]", config.RedirectCombineEntryKey ? "True" : "False");
     ReplaceOptionValue(updatedConfig, "[Option_14]", config.EnableRemoveGrass ? "True" : "False");
     ReplaceOptionValue(updatedConfig, "[Option_15]", config.DisableDiveMosaic ? "True" : "False");
+	ReplaceOptionValue(updatedConfig, "[Option_16]", config.EnableQuickAdjClock ? "True" : "False");
     return updatedConfig;
 }
 
@@ -1298,6 +1301,11 @@ const char* configinitialize = R"([General]
 
             [Option_15]
             Name = DisableDiveMosaic
+            Type = Bool
+            Value = False
+
+            [Option_16]
+            Name = EnableQuickAdjClock
             Type = Bool
             Value = False)";
 

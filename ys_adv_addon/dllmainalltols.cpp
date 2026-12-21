@@ -33,6 +33,7 @@ struct Config {
     bool enable_craft_redirection_key = false; // 默认启用快捷键合成
     bool hide_grass = false; // 默认启用草地 260225
 	bool hide_dive_mosaic = false; // 默认启用潜水马赛克 260726
+	bool enable_quick_adjclock = false; // 默认启用快速调整时钟
     int craft_key_vk = VK_F12;  // 合成台快捷键（Win32 VK 码，从 fps_config.json 读取）
 };
 
@@ -129,6 +130,9 @@ static void ParseConfig(const std::string& config_str) {
 				else if (current_section == "option_15") { // DisableDiveMosaic
                     g_config.hide_dive_mosaic = (toLower(value) == "true");
                 }
+                else if (current_section == "option_16") { // EnableQuickAdjClock
+                    g_config.enable_quick_adjclock = (toLower(value) == "true");
+				}
                 else if (current_section == "option_6") { // EnableImmediateOpenTeam
                     g_config.enable_remove_team_anim = (toLower(value) == "true");
                 }
@@ -823,6 +827,64 @@ void __fastcall hk_PlayerDiveMosaic(void* pThis, float value)
     }
 }
 
+
+// 261221 时钟页加速（InLevelClockPageSpeedUp）
+// 原理：在 InLevelClockPageOkButtonClicked 调用完原函数后，立刻把时钟页 view 的
+// canUseClock 标志置 1 并直接调用 InLevelClockPageBack 关闭页面，跳过调时的时间流逝动画
+static constexpr uintptr_t CLOCK_PAGE_VIEW_OFFSET = 0x228;          // 时钟页 this + 0x228 处存放 view 对象
+static constexpr uintptr_t CLOCK_PAGE_CAN_USE_CLOCK_OFFSET = 0xD6;  // view + 0xD6 处是 canUseClock 标志
+
+typedef void(__fastcall* InLevelClockPageOkButtonClicked_t)(void* pThis);
+typedef void(__fastcall* InLevelClockPageBack_t)(void* pThis, void* method);
+
+static InLevelClockPageOkButtonClicked_t g_original_ClockPageOkButtonClicked = nullptr;
+static InLevelClockPageBack_t g_pInLevelClockPageBack = nullptr;
+
+// 抑制时钟页后续 tick：把 canUseClock 置 1
+static bool SuppressInLevelClockPageTick(void* pThis)
+{
+    if (!pThis)
+        return false;
+
+    void* view = *reinterpret_cast<void**>(
+        reinterpret_cast<uint8_t*>(pThis) + CLOCK_PAGE_VIEW_OFFSET);
+    if (!view)
+        return false;
+
+    uint8_t* canUseClock = reinterpret_cast<uint8_t*>(view) + CLOCK_PAGE_CAN_USE_CLOCK_OFFSET;
+    *canUseClock = 1;
+    return *canUseClock == 1;
+}
+
+// 直接调用 InLevelClockPageBack 关闭时钟页面
+static bool BackInLevelClockPage(void* pThis)
+{
+    if (!g_pInLevelClockPageBack)
+        return false;
+
+    g_pInLevelClockPageBack(pThis, nullptr);
+    return true;
+}
+
+// 时钟页确认按钮钩子
+void __fastcall Hook_InLevelClockPageOkButtonClicked(void* pThis)
+{
+    if (g_original_ClockPageOkButtonClicked)
+    {
+        g_original_ClockPageOkButtonClicked(pThis);
+    }
+
+    if (!g_config.enable_quick_adjclock)
+        return;
+
+    if (!g_original_ClockPageOkButtonClicked || !g_pInLevelClockPageBack)
+        return;
+
+    SuppressInLevelClockPageTick(pThis);
+    BackInLevelClockPage(pThis);
+}
+
+
 bool InstallGameUpdateHook()
 {
     void* GameUpdateAddr = (void*)PatternScanner::ScanMain("E8 ? ? ? ? 48 8D 4C 24 ? 8B F8 FF 15 ? ? ? ? E8 ? ? ? ?");
@@ -1166,6 +1228,23 @@ DWORD WINAPI InitializeThread(LPVOID lpParam)
         errors.push_back("scan PlayerDiveMosaic failed!");
     }
 
+    // 261221 时钟页加速：扫描确认按钮（挂钩子）和返回函数（直接调用）
+    uintptr_t clockPageOkAddr = PatternScanner::ScanMain("56 48 83 EC 20 48 89 CE 80 3D ? ? ? ? 01 74 ? 48 8B 0D ? ? ? ? 80 B9 C7 00 00 00 00 74 ? B9 4E 0D 00 00 E8 ? ? ? ?");
+    if (!clockPageOkAddr)
+    {
+        //errors.push_back("scan InLevelClockPageOkButtonClicked failed!");
+    }
+
+    uintptr_t clockPageBackAddr = PatternScanner::ScanMain("56 57 48 83 EC 38 0F 29 74 24 20 48 89 CE 80 3D ? ? ? ? 00 0F 84 ? ? ? ? 80 3D ? ? ? ? 01 0F 84 ? ? ? ? C6 86 55 02 00 00 01");
+    if (!clockPageBackAddr)
+    {
+        //errors.push_back("scan InLevelClockPageBack failed!");
+    }
+    else
+    {
+        g_pInLevelClockPageBack = (InLevelClockPageBack_t)clockPageBackAddr;
+    }
+
     if (find_game_object_addr)
     {
         // 解析相对跳转
@@ -1265,6 +1344,17 @@ DWORD WINAPI InitializeThread(LPVOID lpParam)
     {
 		errors.push_back("hook PlayerDiveMosaic failed!");
     }
+
+
+    // 安装时钟页加速钩子 261221
+    if (clockPageOkAddr)
+    {
+        if (!MinHookManager::Add((void*)clockPageOkAddr, (void*)&Hook_InLevelClockPageOkButtonClicked, (void**)&g_original_ClockPageOkButtonClicked))
+        {
+            //errors.push_back("hook InLevelClockPageOkButtonClicked failed!");
+        }
+    }
+
 
     // 安装GameUpdate Hook
     if (!InstallGameUpdateHook()) {

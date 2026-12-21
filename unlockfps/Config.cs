@@ -155,4 +155,6 @@ public partial class Config : INotifyPropertyChanged
     }
 
     public bool SRDisablePlayerPerspectiveBlur { get; set; } = false;
+    // 261221
+    public bool EnableGenshinQuickAdjustClock { get; set; } = false;
 }

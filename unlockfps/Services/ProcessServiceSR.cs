@@ -1233,6 +1233,16 @@ namespace UnlockFps.Services
                                             });
                                         }
 
+                                        //261227
+                                        if (_config.DisStarRailFPSADJ == true)
+                                        {
+                                            ipcService.StarRailDisableFPSADJStatus(1);
+                                        }
+                                        else
+                                        {
+                                            ipcService.StarRailDisableFPSADJStatus(-1);
+                                        }
+
                                     }
                                 }
                                 catch (Exception ex)

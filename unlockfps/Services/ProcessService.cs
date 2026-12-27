@@ -1628,6 +1628,16 @@ public class ProcessService
                                     //        _lastConfigMask = 0;
                                     //    }
                                     //}
+
+                                    //261227
+                                    if (_config.DisGenshinFPSADJ == true)
+                                    {
+                                        ipcService.GenshinDisableFPSADJStatus(1);
+                                    }
+                                    else
+                                    {
+                                        ipcService.GenshinDisableFPSADJStatus(-1);
+                                    }
                                 }
                             }
                             catch (Exception ex)

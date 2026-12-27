@@ -36,6 +36,8 @@ namespace UnlockFps.Services
         public int FOVgenshinStatusFix;
         public int DisableGenshinBlurStatus;
         public int DisplayGenshinFogStatus;
+        public int DisableGenshinFPSADJStatus;
+        public int DisableStarRailFPSADJStatus;
         public int GenshinAdvanceToolMask;
     }
 
@@ -219,6 +221,8 @@ namespace UnlockFps.Services
                 FOVgenshinStatusFix = 1000,
                 DisableGenshinBlurStatus = 0,
                 DisplayGenshinFogStatus = 0,
+                DisableGenshinFPSADJStatus = -1,
+                DisableStarRailFPSADJStatus = -1,
                 GenshinAdvanceToolMask = -1
             };
 
@@ -402,6 +406,32 @@ namespace UnlockFps.Services
 
             // Update only the PreventIllegalTool flag
             ipcData.GenshinAdvanceToolMask = maskstatus;
+
+            // Write back to shared memory
+            _sharedMemoryAccessor.Write(0, ref ipcData);
+        }
+
+        public void GenshinDisableFPSADJStatus(int distatus)
+        {
+            // Read current IPC data first to preserve existing values
+            IpcData ipcData = new IpcData();
+            _sharedMemoryAccessor.Read(0, out ipcData);
+
+            // Update only the PreventIllegalTool flag
+            ipcData.DisableGenshinFPSADJStatus= distatus;
+
+            // Write back to shared memory
+            _sharedMemoryAccessor.Write(0, ref ipcData);
+        }
+
+        public void StarRailDisableFPSADJStatus(int distatus)
+        {
+            // Read current IPC data first to preserve existing values
+            IpcData ipcData = new IpcData();
+            _sharedMemoryAccessor.Read(0, out ipcData);
+
+            // Update only the PreventIllegalTool flag
+            ipcData.DisableStarRailFPSADJStatus = distatus;
 
             // Write back to shared memory
             _sharedMemoryAccessor.Write(0, ref ipcData);

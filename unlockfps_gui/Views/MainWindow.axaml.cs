@@ -143,6 +143,17 @@ namespace UnlockFps.Gui.Views
                 StarRailUnlimitedFpsMenuItem_Click(null, new RoutedEventArgs());
             }
 
+            //261227
+            if (_viewModel.Config.DisGenshinFPSADJ == true)
+            {
+                GenshinDisableFPSADJ_Click(null, new RoutedEventArgs());
+            }
+
+            if (_viewModel.Config.DisStarRailFPSADJ == true)
+            {
+                StarRailDisableFPSADJ_Click(null, new RoutedEventArgs());
+            }
+
             // 注册ToggleSwitch状态改变事件
             Game_Selected_Item.IsCheckedChanged += OnGameSelectionChanged;
             //解除启动游戏解锁监控250831
@@ -1054,6 +1065,24 @@ namespace UnlockFps.Gui.Views
 
 
 
+        //261227
+        private bool _disableFPSADJGenshin = false; // 初始状态为 Off
+
+        private bool _disableFPSADJStarRail = false; // 初始状态为 Off
+
+        private void GenshinDisableFPSADJ_Click(object? sender, RoutedEventArgs e)
+        {
+            _disableFPSADJGenshin = !_disableFPSADJGenshin;
+            DisableFPSADJMenuGenshin.Header = _disableFPSADJGenshin ? "_Genshin Impact (On)" : "_Genshin Impact (Off)";
+            _viewModel.Config.DisGenshinFPSADJ = _disableFPSADJGenshin;
+        }
+
+        private void StarRailDisableFPSADJ_Click(object? sender, RoutedEventArgs e)
+        {
+            _disableFPSADJStarRail = !_disableFPSADJStarRail;
+            DisableFPSADJMenuStarRail.Header = _disableFPSADJStarRail ? "_Star Rail (On)" : "_Star Rail (Off)";
+            _viewModel.Config.DisStarRailFPSADJ = _disableFPSADJStarRail;
+        }
 
 
 

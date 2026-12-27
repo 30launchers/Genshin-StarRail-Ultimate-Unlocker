@@ -222,6 +222,8 @@ struct __declspec(align(8)) IPCData
     int FOVgenshinStatusFix;
 	int DisableGenshinBlurStatus;
 	int DisplayGenshinFogStatus;
+    int DisableGenshinFPSADJStatus;
+	int DisableStarRailFPSADJStatus;
     int GenshinAdvanceToolMask;
 };
 
@@ -1593,6 +1595,10 @@ DWORD __stdcall ThreadProc(LPVOID lpParameter)
             g_hook_display_fog = true;
         }
 
+        //261227
+		int genshindisfpsadjstatus = pIPCData->DisableGenshinFPSADJStatus;
+		int starraildisfpsadjstatus = pIPCData->DisableStarRailFPSADJStatus;
+
         // 260102 
         if (currentPreventStatus == 1)
         {
@@ -1602,11 +1608,15 @@ DWORD __stdcall ThreadProc(LPVOID lpParameter)
                 _frame_fix_mode = false;
                 IsInstalledFrameHook = true;
             }
-            *pFpsValue = pIPCData->Value;
+            if (genshindisfpsadjstatus == -1) {
+                *pFpsValue = pIPCData->Value;
+            }
         }
         else if (currentPreventStatus == 2)
         {
-            *pFpsValue = pIPCData->Value;
+            if (starraildisfpsadjstatus == -1 && genshindisfpsadjstatus == -1) {
+                *pFpsValue = pIPCData->Value;
+            }
         }
         else if (currentPreventStatus == 3)
         {
@@ -1616,13 +1626,19 @@ DWORD __stdcall ThreadProc(LPVOID lpParameter)
                 _frame_fix_mode = true;
                 IsInstalledFrameHook = true;
             }
-            *pFpsValue = pIPCData->Value;
+            //*pFpsValue = pIPCData->Value;
+            if (genshindisfpsadjstatus == -1) {
+                *pFpsValue = pIPCData->Value;
+            }
             _isenabled_frame_fix = true;
 			fpsvalue1 = pIPCData->Value;
         }
         else if (currentPreventStatus == 4)
         {
-            *pFpsValue = pIPCData->Value;
+            //*pFpsValue = pIPCData->Value;
+            if (genshindisfpsadjstatus == -1) {
+                *pFpsValue = pIPCData->Value;
+            }
             _isenabled_frame_fix = false;
         }
         else if (currentPreventStatus == 5)
@@ -1634,7 +1650,10 @@ DWORD __stdcall ThreadProc(LPVOID lpParameter)
                 IsInstalledFrameHook = true;
                 _frame_fix_mode_v2 = true;
             }
-            *pFpsValue = pIPCData->Value;
+            //*pFpsValue = pIPCData->Value;
+            if (genshindisfpsadjstatus == -1) {
+                *pFpsValue = pIPCData->Value;
+            }
         }
 
         ////260115

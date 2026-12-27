@@ -37,6 +37,11 @@
 						<MenuItem x:Name="UnlimitedFpsMenuItemStarRail" Header="_Star Rail (Off)" Click="StarRailUnlimitedFpsMenuItem_Click"/>
 					</MenuItem>
 
+					<MenuItem Header="_Disable FPS ADJ">
+						<!-- 为 MenuItem 命名并订阅 Click 事件 -->
+						<MenuItem x:Name="DisableFPSADJMenuGenshin" Header="_Genshin Impact (Off)" Click="GenshinDisableFPSADJ_Click"/>
+						<MenuItem x:Name="DisableFPSADJMenuStarRail" Header="_Star Rail (Off)" Click="StarRailDisableFPSADJ_Click"/>
+					</MenuItem>
 
 
 					<Separator />
